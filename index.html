@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>درس الوحدات البرمجية: السلحفاة (Turtle)</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+
+    <!-- Custom Config & Styles -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Tajawal', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            900: '#14532d',
+                        },
+                        accent: {
+                            blue: '#3b82f6',
+                            yellow: '#eab308',
+                            red: '#ef4444'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #f8fafc; color: #1e293b; }
+        
+        /* Chart Container Styling */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container { height: 350px; }
+        }
+
+        canvas.turtle-canvas {
+            border: 2px solid #e2e8f0;
+            border-radius: 0.5rem;
+            background-color: white;
+            cursor: crosshair;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .code-block {
+            direction: ltr;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        .nav-item.active {
+            background-color: #dcfce7;
+            color: #15803d;
+            border-right: 4px solid #15803d;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+
+    <!-- Chosen Palette: Green (Nature/Turtle) with Blue/Yellow accents for code highlighting -->
+    <!-- Application Structure Plan: Dashboard layout. Sidebar for navigation (Intro, Concepts, Interactive Lab, Logic Activity, Quiz). 
+         Central area for dynamic content. 
+         WHY: The lesson moves from theory -> basic practice -> complex logic -> assessment. 
+         A dashboard allows non-linear exploration, letting students jump between the "Lab" (Canvas) and "Theory" easily. -->
+    <!-- Visualization & Content Choices: 
+         1. Turtle Simulator (HTML5 Canvas): To replace static images of code output. Allows users to actually "run" the commands.
+         2. Dynamic Chart.js: For Quiz results (Inform/Feedback goal).
+         3. Interactive Cards: For defining Modules (Organize goal).
+         4. Logic Simulator: Replicates Activity 12 logic dynamically.
+         5. NO SVG/Mermaid used. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+</head>
+<body class="flex flex-col h-screen overflow-hidden">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 shadow-sm z-10 flex-none h-16 flex items-center justify-between px-6">
+        <div class="flex items-center gap-3">
+            <div class="bg-brand-100 p-2 rounded-lg text-2xl">🐢</div>
+            <div>
+                <h1 class="text-xl font-bold text-brand-900 leading-tight">الدرس الرابع: الوحدات البرمجية</h1>
+                <p class="text-xs text-gray-500">تقنية المعلومات - الصف التاسع</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="hidden md:block text-sm font-medium text-gray-600 bg-gray-50 px-3 py-1 rounded-full border">
+                إعداد: أ. إبتسام الرواس
+            </div>
+            <button onclick="app.resetLab()" class="text-sm bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded-lg transition shadow-sm">
+                مختبر جديد ✨
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <div class="flex flex-1 overflow-hidden">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="w-64 bg-white border-l border-gray-200 flex-none hidden md:flex flex-col overflow-y-auto">
+            <nav class="p-4 space-y-2">
+                <button onclick="app.nav('intro')" id="btn-intro" class="nav-item active w-full text-right px-4 py-3 rounded-lg hover:bg-gray-50 transition flex items-center gap-3">
+                    <span>📚</span> <span>مقدمة نظرية</span>
+                </button>
+                <button onclick="app.nav('basics')" id="btn-basics" class="nav-item w-full text-right px-4 py-3 rounded-lg hover:bg-gray-50 transition flex items-center gap-3">
+                    <span>📐</span> <span>أساسيات الرسم</span>
+                </button>
+                <button onclick="app.nav('lab')" id="btn-lab" class="nav-item w-full text-right px-4 py-3 rounded-lg hover:bg-gray-50 transition flex items-center gap-3">
+                    <span>🧪</span> <span>المختبر التفاعلي</span>
+                </button>
+                <button onclick="app.nav('logic')" id="btn-logic" class="nav-item w-full text-right px-4 py-3 rounded-lg hover:bg-gray-50 transition flex items-center gap-3">
+                    <span>🧠</span> <span>المنطق البرمجي</span>
+                </button>
+                <button onclick="app.nav('quiz')" id="btn-quiz" class="nav-item w-full text-right px-4 py-3 rounded-lg hover:bg-gray-50 transition flex items-center gap-3">
+                    <span>✅</span> <span>اختبر معلوماتك</span>
+                </button>
+            </nav>
+            
+            <div class="mt-auto p-6 bg-brand-50 m-4 rounded-xl border border-brand-100">
+                <h3 class="font-bold text-brand-800 text-sm mb-2">معلومة سريعة</h3>
+                <p class="text-xs text-brand-700 leading-relaxed">
+                    هل تعلم؟ يمكن للسلحفاة رسم أشكال معقدة جداً باستخدام معادلات رياضية بسيطة وحلقات التكرار!
+                </p>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main id="main-content" class="flex-1 overflow-y-auto bg-slate-50 p-4 md:p-8">
+            <!-- Content Injected Here via JS -->
+        </main>
+
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- Core Application Logic ---
+        const app = {
+            state: {
+                currentView: 'intro',
+                turtle: { x: 300, y: 150, angle: 0, penDown: true, color: '#000000', width: 2 },
+                quizScore: 0,
+                history: []
+            },
+
+            // --- Navigation Handling ---
+            nav: (view) => {
+                app.state.currentView = view;
+                // Update UI classes
+                document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+                const btn = document.getElementById(`btn-${view}`);
+                if(btn) btn.classList.add('active');
+                
+                // Render View
+                const main = document.getElementById('main-content');
+                main.innerHTML = ''; // Clear current
+                main.scrollTo(0,0);
+                
+                switch(view) {
+                    case 'intro': app.renderIntro(main); break;
+                    case 'basics': app.renderBasics(main); break;
+                    case 'lab': app.renderLab(main); break;
+                    case 'logic': app.renderLogic(main); break;
+                    case 'quiz': app.renderQuiz(main); break;
+                }
+            },
+
+            // --- Data Content (From Source Report) ---
+            content: {
+                modules: [
+                    { name: 'tkinter', desc: 'لإنشاء واجهات المستخدم الرسومية', icon: '🖥️' },
+                    { name: 'turtle', desc: 'للرسم المتجهي (Vector) ثنائي الأبعاد 2D', icon: '🐢' },
+                    { name: 'random', desc: 'لتوليد الأرقام والخيارات العشوائية', icon: '🎲' }
+                ],
+                commands: [
+                    { cmd: 'forward(100)', short: 'fd(100)', desc: 'تحريك للأمام 100 بكسل' },
+                    { cmd: 'backward(50)', short: 'bk(50)', desc: 'تحريك للخلف 50 بكسل' },
+                    { cmd: 'right(90)', short: 'rt(90)', desc: 'دوران يمين 90 درجة' },
+                    { cmd: 'left(45)', short: 'lt(45)', desc: 'دوران يسار 45 درجة' },
+                    { cmd: 'goto(x,y)', short: '-', desc: 'انتقال لإحداثيات محددة' }
+                ]
+            },
+
+            // --- Turtle Simulator Logic (Canvas) ---
+            initTurtle: (canvasId) => {
+                const canvas = document.getElementById(canvasId);
+                if(!canvas) return;
+                const ctx = canvas.getContext('2d');
+                
+                // Reset state for new canvas
+                // Canvas width/height might not be set yet if in hidden div, ensure defaults
+                const w = canvas.width || 600;
+                const h = canvas.height || 400;
+                
+                app.state.turtle = { x: w / 2, y: h / 2, angle: 0, penDown: true, color: '#000000', width: 2 }; 
+
+                // Draw Initial Turtle
+                app.drawTurtle(ctx);
+                return ctx;
+            },
+
+            drawTurtle: (ctx) => {
+                const t = app.state.turtle;
+                
+                // Draw the turtle icon (triangle)
+                ctx.save();
+                ctx.translate(t.x, t.y);
+                // HTML Canvas rotates clockwise for positive angles, but standard math is counter-clockwise. 
+                // However, Turtle graphics usually treats 0 as East, 90 as North (Left) or South (Right).
+                // In Python Turtle: 0 is East, 90 is North (lt) or South (rt).
+                // Let's stick to: rt adds to angle, lt subtracts. 
+                // We need to convert angle to radians.
+                ctx.rotate(t.angle * Math.PI / 180);
+                
+                ctx.beginPath();
+                ctx.moveTo(10, 0);
+                ctx.lineTo(-5, 5);
+                ctx.lineTo(-5, -5);
+                ctx.closePath();
+                ctx.fillStyle = '#22c55e';
+                ctx.fill();
+                ctx.strokeStyle = '#14532d';
+                ctx.stroke();
+                
+                ctx.restore();
+            },
+
+            runCommand: (cmd, val, ctx, canvas) => {
+                if(!ctx) return;
+                const t = app.state.turtle;
+
+                ctx.beginPath();
+                ctx.moveTo(t.x, t.y);
+                ctx.lineWidth = t.width;
+                ctx.strokeStyle = t.color;
+                ctx.lineCap = 'round';
+
+                if (cmd === 'fd') {
+                    // Cos/Sin take radians. 
+                    t.x += val * Math.cos(t.angle * Math.PI / 180);
+                    t.y += val * Math.sin(t.angle * Math.PI / 180);
+                } else if (cmd === 'bk') {
+                    t.x -= val * Math.cos(t.angle * Math.PI / 180);
+                    t.y -= val * Math.sin(t.angle * Math.PI / 180);
+                } else if (cmd === 'rt') {
+                    t.angle += val;
+                } else if (cmd === 'lt') {
+                    t.angle -= val;
+                } else if (cmd === 'color') {
+                    t.color = val;
+                    return; // No drawing
+                } else if (cmd === 'clear') {
+                    ctx.clearRect(0,0, canvas.width, canvas.height);
+                    // Reset Pos
+                    t.x = canvas.width / 2;
+                    t.y = canvas.height / 2;
+                    t.angle = 0;
+                    t.color = '#000000';
+                    app.drawTurtle(ctx);
+                    return;
+                }
+
+                if (t.penDown && (cmd === 'fd' || cmd === 'bk')) {
+                    ctx.lineTo(t.x, t.y);
+                    ctx.stroke();
+                }
+                
+                app.drawTurtle(ctx);
+            },
+
+            // --- Renderers ---
+
+            renderIntro: (container) => {
+                container.innerHTML = `
+                    <div class="max-w-4xl mx-auto space-y-8 animate-fade-in">
+                        <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+                            <h2 class="text-3xl font-bold text-brand-900 mb-4">ما هي الوحدة البرمجية (Module)؟</h2>
+                            <p class="text-lg text-gray-700 leading-relaxed mb-6">
+                                الوحدة عبارة عن ملف يحتوي على أوامر ودوال برمجية جاهزة، يتم استيرادها إلى البرنامج لتنفيذ وظائف مختلفة. 
+                                الهدف الأساسي هو <strong>تسهيل إدارة المشاريع</strong> وتوفير الجهد.
+                            </p>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                                ${app.content.modules.map(m => `
+                                    <div class="bg-gray-50 hover:bg-brand-50 transition p-6 rounded-xl border border-gray-200 text-center group cursor-default">
+                                        <div class="text-4xl mb-3 group-hover:scale-110 transition duration-300">${m.icon}</div>
+                                        <h3 class="font-bold text-gray-800 mb-2 font-mono text-lg">${m.name} module</h3>
+                                        <p class="text-sm text-gray-600">${m.desc}</p>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div class="bg-blue-50 p-6 rounded-2xl border border-blue-100 flex flex-col md:flex-row items-center gap-6">
+                            <div class="flex-1">
+                                <h3 class="font-bold text-blue-900 text-xl mb-2">استكشاف الأمثلة الجاهزة</h3>
+                                <p class="text-gray-700 mb-4">يمكنك استعراض قدرات البايثون من خلال:</p>
+                                <ol class="list-decimal list-inside space-y-2 text-gray-800 bg-white p-4 rounded-lg shadow-sm">
+                                    <li>قائمة <span class="font-bold text-blue-600">Help</span></li>
+                                    <li>اختيار <span class="font-bold text-blue-600">Turtle Demo</span></li>
+                                    <li>اختيار مثال <span class="font-bold text-blue-600">round_dance</span></li>
+                                </ol>
+                            </div>
+                            <div class="w-full md:w-1/3 text-center">
+                                <div class="bg-white p-4 rounded-lg shadow-inner">
+                                    <div class="text-xs text-gray-400 mb-1">محاكاة للشكل الناتج</div>
+                                    <div class="w-full h-32 bg-gray-900 rounded flex items-center justify-center overflow-hidden relative">
+                                        <!-- CSS Animation simulating round_dance triangles -->
+                                        <div class="absolute inset-0 flex items-center justify-center">
+                                            <div class="w-16 h-16 border-t-4 border-r-4 border-red-500 rounded-full animate-spin"></div>
+                                            <div class="absolute w-12 h-12 border-b-4 border-l-4 border-blue-500 rounded-full animate-spin" style="animation-direction: reverse;"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+
+            renderBasics: (container) => {
+                container.innerHTML = `
+                    <div class="max-w-4xl mx-auto space-y-6">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm">
+                            <h2 class="text-2xl font-bold text-brand-900 mb-4">إحداثيات الشاشة (Canvas)</h2>
+                            <p class="text-gray-600 mb-6">تبدأ السلحفاة دائماً من المنتصف عند النقطة <code class="bg-gray-100 px-2 py-1 rounded font-mono text-red-600">(0, 0)</code>.</p>
+                            
+                            <div class="relative w-full h-64 bg-gray-50 border-2 border-dashed border-gray-300 rounded-xl flex items-center justify-center overflow-hidden">
+                                <!-- Axes -->
+                                <div class="absolute w-full h-0.5 bg-gray-400"></div>
+                                <div class="absolute h-full w-0.5 bg-gray-400"></div>
+                                <!-- Points -->
+                                <div class="absolute bg-brand-500 w-3 h-3 rounded-full z-10 cursor-pointer hover:scale-150 transition transform hover:ring-4 ring-brand-200" title="(0,0)"></div>
+                                <div class="absolute top-10 right-10 text-gray-400 font-mono">+X, +Y</div>
+                                <div class="absolute top-10 left-10 text-gray-400 font-mono">-X, +Y</div>
+                                <div class="absolute bottom-10 right-10 text-gray-400 font-mono">+X, -Y</div>
+                                <div class="absolute bottom-10 left-10 text-gray-400 font-mono">-X, -Y</div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-2xl shadow-sm">
+                            <h2 class="text-2xl font-bold text-brand-900 mb-4">أوامر الرسم الأساسية</h2>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-right border-collapse">
+                                    <thead>
+                                        <tr class="bg-brand-50 text-brand-900">
+                                            <th class="p-3 rounded-tr-lg">الأمر</th>
+                                            <th class="p-3">الاختصار</th>
+                                            <th class="p-3 rounded-tl-lg">الوظيفة</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-100">
+                                        ${app.content.commands.map(c => `
+                                            <tr class="hover:bg-gray-50 transition-colors">
+                                                <td class="p-3 font-mono text-blue-600 font-bold" dir="ltr">${c.cmd}</td>
+                                                <td class="p-3 font-mono text-gray-600" dir="ltr">${c.short}</td>
+                                                <td class="p-3 text-gray-700">${c.desc}</td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-yellow-50 border-r-4 border-yellow-400 p-4 rounded-lg shadow-sm">
+                            <h4 class="font-bold text-yellow-800 mb-1">تذكر!</h4>
+                            <p class="text-sm text-yellow-700">للبدء، يجب استيراد المكتبة أولاً: <code class="bg-white/50 px-1 rounded font-mono dir-ltr">from turtle import *</code></p>
+                        </div>
+                    </div>
+                `;
+            },
+
+            renderLab: (container) => {
+                container.innerHTML = `
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
+                        <!-- Controls -->
+                        <div class="lg:col-span-1 space-y-4 overflow-y-auto pr-1">
+                            <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+                                <h3 class="font-bold text-gray-800 mb-4 border-b pb-2">لوحة التحكم (Controls)</h3>
+                                
+                                <div class="grid grid-cols-2 gap-2 mb-4">
+                                    <button onclick="app.labCmd('fd')" class="bg-brand-100 text-brand-800 py-2 rounded hover:bg-brand-200 font-bold transition">الأمام (fd)</button>
+                                    <button onclick="app.labCmd('bk')" class="bg-gray-100 text-gray-800 py-2 rounded hover:bg-gray-200 transition">الخلف (bk)</button>
+                                    <button onclick="app.labCmd('rt')" class="bg-blue-50 text-blue-800 py-2 rounded hover:bg-blue-100 transition">يمين 90 (rt)</button>
+                                    <button onclick="app.labCmd('lt')" class="bg-blue-50 text-blue-800 py-2 rounded hover:bg-blue-100 transition">يسار 90 (lt)</button>
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="block text-xs font-bold text-gray-500 mb-2">اللون (Color)</label>
+                                    <div class="flex gap-2 justify-center">
+                                        <button onclick="app.labCmd('color', '#ef4444')" class="w-8 h-8 rounded-full bg-red-500 ring-2 ring-offset-2 ring-transparent hover:ring-gray-300 transition shadow-sm"></button>
+                                        <button onclick="app.labCmd('color', '#3b82f6')" class="w-8 h-8 rounded-full bg-blue-500 ring-2 ring-offset-2 ring-transparent hover:ring-gray-300 transition shadow-sm"></button>
+                                        <button onclick="app.labCmd('color', '#eab308')" class="w-8 h-8 rounded-full bg-yellow-500 ring-2 ring-offset-2 ring-transparent hover:ring-gray-300 transition shadow-sm"></button>
+                                        <button onclick="app.labCmd('color', '#000000')" class="w-8 h-8 rounded-full bg-black ring-2 ring-offset-2 ring-transparent hover:ring-gray-300 transition shadow-sm"></button>
+                                    </div>
+                                </div>
+
+                                <hr class="border-gray-100 my-4">
+                                
+                                <h4 class="font-bold text-sm text-gray-700 mb-2">أنشطة جاهزة (Loops)</h4>
+                                <div class="space-y-2">
+                                    <button onclick="app.labRunScript('square')" class="w-full text-right px-3 py-2 bg-purple-50 text-purple-700 rounded hover:bg-purple-100 text-sm border border-purple-100 transition">
+                                        🔳 رسم مربع (Square)
+                                    </button>
+                                    <button onclick="app.labRunScript('triangle')" class="w-full text-right px-3 py-2 bg-purple-50 text-purple-700 rounded hover:bg-purple-100 text-sm border border-purple-100 transition">
+                                        🔺 رسم مثلث (Triangle)
+                                    </button>
+                                    <button onclick="app.labRunScript('star')" class="w-full text-right px-3 py-2 bg-purple-50 text-purple-700 rounded hover:bg-purple-100 text-sm border border-purple-100 transition">
+                                        ⭐ رسم نجمة (Star)
+                                    </button>
+                                </div>
+
+                                <div class="mt-4">
+                                    <button onclick="app.labCmd('clear')" class="w-full py-2 border border-red-200 text-red-600 rounded hover:bg-red-50 text-sm font-bold transition">مسح الشاشة (Clear)</button>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-gray-800 text-green-400 p-4 rounded-xl font-mono text-xs h-40 overflow-y-auto shadow-inner" id="code-history">
+                                <div class="text-gray-500 italic"># سجل الأوامر (Command Log)</div>
+                                <div>from turtle import *</div>
+                                <div>Turtle()</div>
+                            </div>
+                        </div>
+
+                        <!-- Visualization -->
+                        <div class="lg:col-span-2 flex flex-col h-full">
+                            <div class="bg-white p-2 rounded-xl shadow border border-gray-200 flex-1 flex flex-col overflow-hidden">
+                                <div class="flex justify-between items-center px-4 py-2 border-b border-gray-100 mb-2 bg-gray-50 rounded-t-lg">
+                                    <span class="font-bold text-gray-700 text-sm">نافذة الرسم (Python Turtle Graphics)</span>
+                                    <div class="flex gap-1">
+                                        <div class="w-2.5 h-2.5 rounded-full bg-red-400"></div>
+                                        <div class="w-2.5 h-2.5 rounded-full bg-yellow-400"></div>
+                                        <div class="w-2.5 h-2.5 rounded-full bg-green-400"></div>
+                                    </div>
+                                </div>
+                                <div class="flex-1 bg-white relative flex items-center justify-center p-4 overflow-hidden">
+                                    <!-- Canvas Container -->
+                                    <div class="chart-container w-full h-full">
+                                        <canvas id="mainCanvas" width="600" height="400" class="turtle-canvas w-full h-full object-contain"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="text-center text-xs text-gray-400 mt-2">استخدم الأزرار لتحريك السلحفاة ومشاهدة الكود يتولد تلقائياً</p>
+                        </div>
+                    </div>
+                `;
+                // Initialize Canvas after render
+                setTimeout(() => {
+                    const canvas = document.getElementById('mainCanvas');
+                    if(canvas) {
+                         // Ensure canvas internal size matches CSS size for sharpness
+                        canvas.width = canvas.offsetWidth;
+                        canvas.height = canvas.offsetHeight;
+                        app.state.canvasCtx = app.initTurtle('mainCanvas');
+                    }
+                }, 100);
+            },
+
+            renderLogic: (container) => {
+                container.innerHTML = `
+                    <div class="max-w-3xl mx-auto space-y-8 animate-fade-in">
+                        <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+                            <h2 class="text-2xl font-bold text-brand-900 mb-6 flex items-center gap-2">
+                                <span>🧠</span> نشاط 12: المدخلات والجمل الشرطية
+                            </h2>
+                            <p class="text-gray-600 mb-6 text-sm bg-gray-50 p-3 rounded border-r-4 border-brand-500">
+                                الهدف: كتابة برنامج يطلب من المستخدم إدخال رقم، وبناءً عليه يرسم شكلاً مختلفاً بلون مختلف (1: أزرق/خط، 2: أحمر/زاوية، 3: أصفر/مثلث).
+                            </p>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                <!-- Simulation Input -->
+                                <div class="bg-gray-50 p-6 rounded-xl border border-gray-200 shadow-inner">
+                                    <label class="block font-bold text-gray-700 mb-2">أدخل رقماً (1 - 3):</label>
+                                    <div class="flex gap-2 mb-4">
+                                        <input type="number" id="logicInput" class="border border-gray-300 rounded px-3 py-2 w-full focus:ring-2 ring-brand-200 outline-none" placeholder="Ex: 1">
+                                        <button onclick="app.runLogicActivity()" class="bg-brand-600 text-white px-4 py-2 rounded font-bold hover:bg-brand-700 transition shadow-sm">نفذ (Run)</button>
+                                    </div>
+                                    <div class="text-xs text-gray-500 space-y-2 bg-white p-3 rounded border border-gray-200">
+                                        <div class="flex items-center gap-2"><div class="w-3 h-3 bg-blue-500 rounded-full"></div> 1 = قطعة مستقيمة (أزرق)</div>
+                                        <div class="flex items-center gap-2"><div class="w-3 h-3 bg-red-500 rounded-full"></div> 2 = زاوية قائمة (أحمر)</div>
+                                        <div class="flex items-center gap-2"><div class="w-3 h-3 bg-yellow-400 rounded-full"></div> 3 = مثلث (أصفر)</div>
+                                    </div>
+                                </div>
+
+                                <!-- Simulation Output -->
+                                <div class="bg-white border-2 border-gray-200 rounded-xl p-4 flex flex-col items-center justify-center min-h-[250px] transition-colors duration-500" id="logicOutputBg">
+                                    <canvas id="logicCanvas" width="200" height="150" class="mb-2"></canvas>
+                                    <div id="logicText" class="mt-2 font-bold text-lg text-gray-800"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Code Explanation -->
+                        <div class="bg-gray-900 rounded-xl overflow-hidden text-left shadow-lg" dir="ltr">
+                            <div class="bg-gray-800 px-4 py-2 text-xs text-gray-400 flex justify-between">
+                                <span>Python Code Snippet</span>
+                                <span>Activity 12</span>
+                            </div>
+                            <pre class="p-4 text-green-400 font-mono text-sm overflow-x-auto leading-relaxed">
+x = int(input("Enter number:"))
+if x == 1:
+    bgcolor("blue")
+    write("قطعة مستقيمة")
+    fd(100)
+elif x == 2:
+    bgcolor("red")
+    write("زاوية قائمة")
+    fd(100); lt(90); fd(100)
+elif x == 3:
+    bgcolor("yellow")
+    write("مثلث")
+    for i in range(3):
+        fd(100); lt(120)
+else:
+    print("Out of range")
+                            </pre>
+                        </div>
+                    </div>
+                `;
+            },
+
+            renderQuiz: (container) => {
+                container.innerHTML = `
+                    <div class="max-w-2xl mx-auto text-center space-y-6 animate-fade-in">
+                        <div class="mb-8">
+                            <h2 class="text-3xl font-bold text-brand-900 mb-2">اختبر معلوماتك</h2>
+                            <p class="text-gray-600">أجب عن الأسئلة التالية لتقييم فهمك للدرس.</p>
+                        </div>
+                        
+                        <div id="quiz-container" class="space-y-4 text-right">
+                            <!-- Question 1 -->
+                            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition">
+                                <p class="font-bold text-lg mb-4 text-brand-800">1. ما هي الوحدة المستخدمة للرسم في بايثون؟</p>
+                                <div class="space-y-2">
+                                    <label class="flex items-center gap-3 p-3 bg-gray-50 rounded cursor-pointer hover:bg-brand-50 transition border border-transparent hover:border-brand-200">
+                                        <input type="radio" name="q1" value="0" class="text-brand-600 focus:ring-brand-500">
+                                        <span>tkinter</span>
+                                    </label>
+                                    <label class="flex items-center gap-3 p-3 bg-gray-50 rounded cursor-pointer hover:bg-brand-50 transition border border-transparent hover:border-brand-200">
+                                        <input type="radio" name="q1" value="1" class="text-brand-600 focus:ring-brand-500">
+                                        <span>turtle</span>
+                                    </label>
+                                    <label class="flex items-center gap-3 p-3 bg-gray-50 rounded cursor-pointer hover:bg-brand-50 transition border border-transparent hover:border-brand-200">
+                                        <input type="radio" name="q1" value="0" class="text-brand-600 focus:ring-brand-500">
+                                        <span>random</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Question 2 -->
+                            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition">
+                                <p class="font-bold text-lg mb-4 text-brand-800">2. الأمر المستخدم لتحريك السلحفاة للأمام هو:</p>
+                                <div class="space-y-2">
+                                    <label class="flex items-center gap-3 p-3 bg-gray-50 rounded cursor-pointer hover:bg-brand-50 transition border border-transparent hover:border-brand-200">
+                                        <input type="radio" name="q2" value="0" class="text-brand-600 focus:ring-brand-500">
+                                        <span>bk()</span>
+                                    </label>
+                                    <label class="flex items-center gap-3 p-3 bg-gray-50 rounded cursor-pointer hover:bg-brand-50 transition border border-transparent hover:border-brand-200">
+                                        <input type="radio" name="q2" value="1" class="text-brand-600 focus:ring-brand-500">
+                                        <span>fd()</span>
+                                    </label>
+                                    <label class="flex items-center gap-3 p-3 bg-gray-50 rounded cursor-pointer hover:bg-brand-50 transition border border-transparent hover:border-brand-200">
+                                        <input type="radio" name="q2" value="0" class="text-brand-600 focus:ring-brand-500">
+                                        <span>rt()</span>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <!-- Question 3 -->
+                             <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition">
+                                <p class="font-bold text-lg mb-4 text-brand-800">3. لتغيير لون الخلفية نستخدم الأمر:</p>
+                                <div class="space-y-2">
+                                    <label class="flex items-center gap-3 p-3 bg-gray-50 rounded cursor-pointer hover:bg-brand-50 transition border border-transparent hover:border-brand-200">
+                                        <input type="radio" name="q3" value="1" class="text-brand-600 focus:ring-brand-500">
+                                        <span>bgcolor()</span>
+                                    </label>
+                                    <label class="flex items-center gap-3 p-3 bg-gray-50 rounded cursor-pointer hover:bg-brand-50 transition border border-transparent hover:border-brand-200">
+                                        <input type="radio" name="q3" value="0" class="text-brand-600 focus:ring-brand-500">
+                                        <span>color()</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <button onclick="app.submitQuiz()" class="w-full bg-brand-600 text-white font-bold py-4 rounded-xl hover:bg-brand-700 transition shadow-lg mt-6 text-lg">
+                                عرض النتيجة (Show Result)
+                            </button>
+                        </div>
+
+                        <!-- Result Section (Hidden) -->
+                        <div id="quiz-result" class="hidden bg-white p-8 rounded-2xl shadow-lg border-2 border-brand-100 animate-fade-in">
+                            <h3 class="text-2xl font-bold mb-4 text-gray-800">النتيجة النهائية</h3>
+                            <div class="chart-container" style="height: 250px;">
+                                <canvas id="scoreChart"></canvas>
+                            </div>
+                            <p id="scoreText" class="mt-6 text-2xl font-bold text-brand-700"></p>
+                            <button onclick="app.nav('quiz')" class="mt-6 text-gray-500 underline hover:text-brand-600 transition">إعادة المحاولة</button>
+                        </div>
+                    </div>
+                `;
+            },
+
+            // --- Lab Actions ---
+            labCmd: (cmd, val) => {
+                const ctx = app.state.canvasCtx;
+                if(!ctx) return;
+                
+                const canvas = document.getElementById('mainCanvas');
+                const history = document.getElementById('code-history');
+                
+                let logText = "";
+                let value = val;
+
+                if (cmd === 'fd' || cmd === 'bk') value = 50;
+                if (cmd === 'rt' || cmd === 'lt') value = 90;
+
+                app.runCommand(cmd, value, ctx, canvas);
+
+                // Update Log
+                if(cmd === 'color') logText = `color('${val}')`;
+                else if (cmd === 'clear') logText = `clear()`;
+                else logText = `${cmd}(${value})`;
+
+                const div = document.createElement('div');
+                div.textContent = logText;
+                div.className = "hover:bg-gray-700 px-1 rounded cursor-pointer";
+                history.appendChild(div);
+                history.scrollTop = history.scrollHeight;
+            },
+
+            labRunScript: (shape) => {
+                app.labCmd('clear');
+                
+                let commands = [];
+                if (shape === 'square') {
+                    // for i in range(4): fd(100); rt(90)
+                    commands = [
+                        {c:'color', v:'#3b82f6'},
+                        {c:'fd', v:100}, {c:'rt', v:90},
+                        {c:'fd', v:100}, {c:'rt', v:90},
+                        {c:'fd', v:100}, {c:'rt', v:90},
+                        {c:'fd', v:100}, {c:'rt', v:90}
+                    ];
+                } else if (shape === 'triangle') {
+                    commands = [
+                        {c:'color', v:'#eab308'},
+                        {c:'fd', v:100}, {c:'lt', v:120},
+                        {c:'fd', v:100}, {c:'lt', v:120},
+                        {c:'fd', v:100}, {c:'lt', v:120}
+                    ];
+                } else if (shape === 'star') {
+                    commands = [{c:'color', v:'#ef4444'}];
+                    for(let i=0; i<5; i++) {
+                        commands.push({c:'fd', v:100});
+                        commands.push({c:'rt', v:144});
+                    }
+                }
+
+                let i = 0;
+                const interval = setInterval(() => {
+                    if (i >= commands.length) {
+                        clearInterval(interval);
+                        return;
+                    }
+                    app.labCmd(commands[i].c, commands[i].v);
+                    i++;
+                }, 150); // Animation delay
+            },
+
+            runLogicActivity: () => {
+                const val = parseInt(document.getElementById('logicInput').value);
+                const bg = document.getElementById('logicOutputBg');
+                const txt = document.getElementById('logicText');
+                const canvas = document.getElementById('logicCanvas');
+                const ctx = canvas.getContext('2d');
+
+                // Reset
+                ctx.clearRect(0,0, canvas.width, canvas.height);
+                bg.className = "bg-white border-2 border-gray-200 rounded-xl p-4 flex flex-col items-center justify-center min-h-[250px] transition-colors duration-500";
+                txt.textContent = "";
+
+                // Logic from Activity 12
+                ctx.beginPath();
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = 'black';
+                
+                // Simulated logic
+                if (val === 1) {
+                    bg.classList.remove('bg-white');
+                    bg.classList.add('bg-blue-100'); 
+                    txt.textContent = "قطعة مستقيمة";
+                    ctx.moveTo(20, 75);
+                    ctx.lineTo(180, 75);
+                    ctx.stroke();
+                } else if (val === 2) {
+                    bg.classList.remove('bg-white');
+                    bg.classList.add('bg-red-100');
+                    txt.textContent = "زاوية قائمة";
+                    ctx.moveTo(50, 20);
+                    ctx.lineTo(50, 120);
+                    ctx.lineTo(150, 120);
+                    ctx.stroke();
+                } else if (val === 3) {
+                    bg.classList.remove('bg-white');
+                    bg.classList.add('bg-yellow-100');
+                    txt.textContent = "مثلث";
+                    ctx.moveTo(100, 20);
+                    ctx.lineTo(180, 130);
+                    ctx.lineTo(20, 130);
+                    ctx.closePath();
+                    ctx.stroke();
+                } else {
+                    txt.textContent = "رقم غير صحيح! أدخل 1 أو 2 أو 3";
+                    txt.className = "text-red-600 font-bold mt-2";
+                }
+            },
+
+            submitQuiz: () => {
+                const q1 = document.querySelector('input[name="q1"]:checked')?.value || 0;
+                const q2 = document.querySelector('input[name="q2"]:checked')?.value || 0;
+                const q3 = document.querySelector('input[name="q3"]:checked')?.value || 0;
+                
+                const score = parseInt(q1) + parseInt(q2) + parseInt(q3);
+                const total = 3;
+
+                document.getElementById('quiz-container').classList.add('hidden');
+                document.getElementById('quiz-result').classList.remove('hidden');
+                
+                document.getElementById('scoreText').textContent = `نتيجتك: ${score} من ${total}`;
+
+                // Chart.js Visualization
+                const chartCanvas = document.getElementById('scoreChart');
+                if (chartCanvas) {
+                    const ctx = chartCanvas.getContext('2d');
+                    new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['إجابات صحيحة', 'إجابات خاطئة'],
+                            datasets: [{
+                                data: [score, total - score],
+                                backgroundColor: ['#22c55e', '#ef4444'],
+                                borderWidth: 0
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { position: 'bottom', labels: { font: { family: 'Tajawal' } } }
+                            }
+                        }
+                    });
+                }
+            },
+
+            resetLab: () => {
+                app.nav('lab');
+            }
+        };
+
+        // Init App
+        window.addEventListener('DOMContentLoaded', () => {
+            app.nav('intro');
+        });
+
+    </script>
+</body>
+</html>
